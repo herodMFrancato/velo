@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 /// AAA - Arrange, Act, Assert
 
-test('deve consulytar um pedido aprovado', async ({ page }) => {
+test('deve consultar um pedido aprovado', async ({ page }) => {
   // Arrange
   await page.goto('http://localhost:5173/');
   await expect(page.getByTestId('hero-section').getByRole('heading')).toContainText('Velô Sprint');
@@ -10,7 +10,7 @@ test('deve consulytar um pedido aprovado', async ({ page }) => {
   await expect(page.getByRole('heading')).toContainText('Consultar Pedido');
 
   // Act
-  await page.getByTestId('search-order-id').fill('VLO-EH7Y1U');
+  await page.getByRole('textbox', { name: 'Número do Pedido' }).fill('VLO-EH7Y1U');
   await page.getByTestId('search-order-button').click();
 
   // Assert
