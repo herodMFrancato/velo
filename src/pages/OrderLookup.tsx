@@ -131,117 +131,331 @@ const OrderLookup = () => {
           </Card>
         )}
 
-        {/* Order Result */}
-        {searchedOrder && (
-          <Card className="animate-fade-in" data-testid={`order-result-${searchedOrder.id}`}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Package className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Pedido</p>
-                    <p className="font-mono font-medium" data-testid="order-result-id">
-                      {searchedOrder.id}
-                    </p>
-                  </div>
-                </div>
-                <div
-                  data-testid="order-result-status"
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${
-                    searchedOrder.status === 'APROVADO'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {searchedOrder.status === 'APROVADO' ? (
-                    <CheckCircle className="w-4 h-4" />
-                  ) : (
-                    <XCircle className="w-4 h-4" />
-                  )}
-                  {searchedOrder.status}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Car Image */}
-              <div className="bg-secondary/30 rounded-lg p-4">
-                <img
-                  src={carImages[searchedOrder.configuration.exteriorColor][searchedOrder.configuration.wheelType]}
-                  alt="Velô Sprint"
-                  className="w-full max-w-xs mx-auto"
-                />
-              </div>
+```tsx
+{/* Order Result */}
 
-              {/* Configuration Details */}
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <p className="text-muted-foreground">Modelo</p>
-                  <p className="font-medium">Velô Sprint</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Cor</p>
-                  <p className="font-medium">{colorLabels[searchedOrder.configuration.exteriorColor]}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Interior</p>
-                  <p className="font-medium capitalize">{searchedOrder.configuration.interiorColor.replace('-', ' ')}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Rodas</p>
-                  <p className="font-medium capitalize">{searchedOrder.configuration.wheelType} Wheels</p>
-                </div>
-              </div>
+{searchedOrder && (
+  <Card
+    className="animate-fade-in"
+    data-testid={`order-result-${searchedOrder.id}`}
+  >
+    <CardHeader>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Package className="w-5 h-5 text-muted-foreground" />
 
-              {/* Customer Info */}
-              <div className="border-t border-border pt-4">
-                <h4 className="text-sm font-medium text-foreground mb-3">Dados do Cliente</h4>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">Nome</p>
-                    <p className="font-medium">{searchedOrder.customer.name} {searchedOrder.customer.surname}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Email</p>
-                    <p className="font-medium">{searchedOrder.customer.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Loja de Retirada</p>
-                    <p className="font-medium">{searchedOrder.customer.store}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Data do Pedido</p>
-                    <p className="font-medium">
-                      {new Date(searchedOrder.createdAt).toLocaleDateString('pt-BR')}
-                    </p>
-                  </div>
-                </div>
-              </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Pedido</p>
 
-              {/* Payment Info */}
-              <div className="border-t border-border pt-4">
-                <h4 className="text-sm font-medium text-foreground mb-3">Pagamento</h4>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-muted-foreground text-sm">
-                      {searchedOrder.paymentMethod === 'avista' ? 'À Vista' : 'Financiamento 12x'}
-                    </p>
-                    {searchedOrder.paymentMethod === 'financiamento' && searchedOrder.installmentValue && (
-                      <p className="text-sm text-muted-foreground">
-                        12x de {formatPrice(searchedOrder.installmentValue)}
-                      </p>
-                    )}
-                  </div>
-                  <p className="text-xl font-display font-semibold text-foreground">
-                    {formatPrice(searchedOrder.totalPrice)}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+            <p className="font-mono font-medium">
+              {searchedOrder.id}
+            </p>
+          </div>
+        </div>
+
+        <div
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${
+            searchedOrder.status === 'APROVADO'
+              ? 'bg-green-100 text-green-700'
+              : 'bg-red-100 text-red-700'
+          }`}
+        >
+          {searchedOrder.status === 'APROVADO' ? (
+            <CheckCircle className="w-4 h-4" />
+          ) : (
+            <XCircle className="w-4 h-4" />
+          )}
+
+          {searchedOrder.status}
+        </div>
       </div>
-    </div>
-  );
+    </CardHeader>
+
+    <CardContent className="space-y-6">
+      {/* Car Image */}
+      <div className="bg-secondary/30 rounded-lg p-4">
+        <img
+          src={
+            carImages[
+              searchedOrder.configuration.exteriorColor
+            ][searchedOrder.configuration.wheelType]
+          }
+          alt="Velô Sprint"
+          className="w-full max-w-xs mx-auto"
+        />
+      </div>
+
+      {/* Configuration Details */}
+      <div className="grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p className="text-muted-foreground">Modelo</p>
+          <p className="font-medium">Velô Sprint</p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Cor</p>
+          <p className="font-medium">
+            {colorLabels[searchedOrder.configuration.exteriorColor]}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Interior</p>
+          <p className="font-medium capitalize">
+            {searchedOrder.configuration.interiorColor.replace('-', ' ')}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Rodas</p>
+          <p className="font-medium capitalize">
+            {searchedOrder.configuration.wheelType} Wheels
+          </p>
+        </div>
+      </div>
+
+      {/* Customer Info */}
+      <div className="border-t border-border pt-4">
+        <h4 className="text-sm font-medium text-foreground mb-3">
+          Dados do Cliente
+        </h4>
+
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-muted-foreground">Nome</p>
+            <p className="font-medium">
+              {searchedOrder.customer.name}{' '}
+              {searchedOrder.customer.surname}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">Email</p>
+            <p className="font-medium">
+              {searchedOrder.customer.email}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">Loja de Retirada</p>
+            <p className="font-medium">
+              {searchedOrder.customer.store}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">Data do Pedido</p>
+            <p className="font-medium">
+              {new Date(
+                searchedOrder.createdAt
+              ).toLocaleDateString('pt-BR')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Payment Info */}
+      <div className="border-t border-border pt-4">
+        <h4 className="text-sm font-medium text-foreground mb-3">
+          Pagamento
+        </h4>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-muted-foreground text-sm">
+              {searchedOrder.paymentMethod === 'avista'
+                ? 'À Vista'
+                : 'Financiamento 12x'}
+            </p>
+
+            {searchedOrder.paymentMethod === 'financiamento' &&
+              searchedOrder.installmentValue && (
+                <p className="text-sm text-muted-foreground">
+                  12x de {formatPrice(searchedOrder.installmentValue)}
+                </p>
+              )}
+          </div>
+
+          <p className="text-xl font-display font-semibold text-foreground">
+            {formatPrice(searchedOrder.totalPrice)}
+          </p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+)}
+
+{/*
+============================================================
+VERSÃO ORIGINAL — COMENTADA
+============================================================
+
+{searchedOrder && (
+  <Card
+    className="animate-fade-in"
+    data-testid={`order-result-${searchedOrder.id}`}
+  >
+    <CardHeader>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Package className="w-5 h-5 text-muted-foreground" />
+
+          <div>
+            <p className="text-sm text-muted-foreground">
+              Pedido
+            </p>
+
+            <p
+              className="font-mono font-medium"
+              data-testid="order-result-id"
+            >
+              {searchedOrder.id}
+            </p>
+          </div>
+        </div>
+
+        <div
+          data-testid="order-result-status"
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${
+            searchedOrder.status === 'APROVADO'
+              ? 'bg-green-100 text-green-700'
+              : 'bg-red-100 text-red-700'
+          }`}
+        >
+          {searchedOrder.status === 'APROVADO' ? (
+            <CheckCircle className="w-4 h-4" />
+          ) : (
+            <XCircle className="w-4 h-4" />
+          )}
+
+          {searchedOrder.status}
+        </div>
+      </div>
+    </CardHeader>
+
+    <CardContent className="space-y-6">
+      Car Image
+      <div className="bg-secondary/30 rounded-lg p-4">
+        <img
+          src={
+            carImages[
+              searchedOrder.configuration.exteriorColor
+            ][searchedOrder.configuration.wheelType]
+          }
+          alt="Velô Sprint"
+          className="w-full max-w-xs mx-auto"
+        />
+      </div>
+
+      Configuration Details
+      <div className="grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p className="text-muted-foreground">Modelo</p>
+          <p className="font-medium">Velô Sprint</p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Cor</p>
+          <p className="font-medium">
+            {colorLabels[searchedOrder.configuration.exteriorColor]}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Interior</p>
+          <p className="font-medium capitalize">
+            {searchedOrder.configuration.interiorColor.replace('-', ' ')}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-muted-foreground">Rodas</p>
+          <p className="font-medium capitalize">
+            {searchedOrder.configuration.wheelType} Wheels
+          </p>
+        </div>
+      </div>
+
+      Customer Info
+      <div className="border-t border-border pt-4">
+        <h4 className="text-sm font-medium text-foreground mb-3">
+          Dados do Cliente
+        </h4>
+
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-muted-foreground">Nome</p>
+            <p className="font-medium">
+              {searchedOrder.customer.name}{' '}
+              {searchedOrder.customer.surname}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">Email</p>
+            <p className="font-medium">
+              {searchedOrder.customer.email}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">
+              Loja de Retirada
+            </p>
+            <p className="font-medium">
+              {searchedOrder.customer.store}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-muted-foreground">
+              Data do Pedido
+            </p>
+            <p className="font-medium">
+              {new Date(
+                searchedOrder.createdAt
+              ).toLocaleDateString('pt-BR')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      Payment Info
+      <div className="border-t border-border pt-4">
+        <h4 className="text-sm font-medium text-foreground mb-3">
+          Pagamento
+        </h4>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-muted-foreground text-sm">
+              {searchedOrder.paymentMethod === 'avista'
+                ? 'À Vista'
+                : 'Financiamento 12x'}
+            </p>
+
+            {searchedOrder.paymentMethod === 'financiamento' &&
+              searchedOrder.installmentValue && (
+                <p className="text-sm text-muted-foreground">
+                  12x de {formatPrice(searchedOrder.installmentValue)}
+                </p>
+              )}
+          </div>
+
+          <p className="text-xl font-display font-semibold text-foreground">
+            {formatPrice(searchedOrder.totalPrice)}
+          </p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+)}
+*/}
+
+</div>
+</div>
+
+);
 };
 
 export default OrderLookup;
