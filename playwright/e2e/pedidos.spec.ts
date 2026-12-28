@@ -1,5 +1,6 @@
 
 import { test, expect } from '@playwright/test';
+import { generateOrderNumber } from '../support/helpers.ts';
 
 // AAA - Arrange, Act, Assert
 
@@ -24,7 +25,7 @@ test('deve consultar um pedido aprovado', async ({ page }) => {
 });
 
 test('deve consultar um pedido rejeitado', async ({ page }) => {
-  const orderNumber = 'ABC-123';
+  const orderNumber = generateOrderNumber();
 
   // Arrange
   await page.goto('http://localhost:5173/');
@@ -37,11 +38,18 @@ test('deve consultar um pedido rejeitado', async ({ page }) => {
   await page.getByRole('button', { name: 'Buscar Pedido' }).click();
 
   // Assert
-  const title = page.getByRole('heading', { name: 'Pedido não encontrado' });
-  await expect(title).toBeVisible();
+  //const title = page.getByRole('heading', { name: 'Pedido não encontrado' });
+  //await expect(title).toBeVisible();
 
-  const message = page.locator('p', {
-    hasText: 'Verifique o número do pedido e tente novamente',
-  });
-  await expect(message).toBeVisible();
+  //const message = page.locator('p', {
+  //  hasText: 'Verifique o número do pedido e tente novamente',
+  //});
+  //await expect(message).toBeVisible();
+
+  await expect(page.locator('#root')).toMatchAriaSnapshot(`
+    - img
+    - heading "Pedido não encontrado"
+    - paragraph: Verifique o número do pedido e tente novamente
+  `);
+
 });
