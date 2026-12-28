@@ -19,7 +19,7 @@ test('deve consultar um pedido aprovado', async ({ page }) => {
   await expect(page.getByTestId('order-result-id')).toContainText('VLO-EH7Y1U');
   await expect(page.getByTestId('order-result-status')).toBeVisible
   await expect(page.getByTestId('order-result-status')).toContainText('APROVADO'); */}
-  await expect(page.getByTestId('order-result-VLO-EH7Y1U')).toBeVisible({timeout: 10_000,});
+  await expect(page.getByTestId('order-result-VLO-EH7Y1U')).toBeVisible();
   await expect(page.getByTestId('order-result-VLO-EH7Y1U')).toContainText('VLO-EH7Y1U');
   await expect(page.getByText('APROVADO')).toBeVisible();
   await expect(page.getByText('APROVADO')).toContainText('APROVADO');
