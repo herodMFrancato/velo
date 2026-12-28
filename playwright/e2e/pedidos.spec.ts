@@ -1,10 +1,13 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { generateOrderNumber } from '../support/helpers.ts';
+import { OrderLookupPage } from '../support/pages/consultaPedidoPage.ts';
 
 // AAA - Preparar, Executar e Validar
 
 test.describe('Consultar Pedido', () => {
+  let orderLookupPage: OrderLookupPage;
+
   test.beforeEach(async ({ page }) => {
     // Preparar
     await page.goto('http://localhost:5173/');
@@ -18,26 +21,25 @@ test.describe('Consultar Pedido', () => {
     await expect(
       page.getByRole('heading', { name: 'Consultar Pedido' })
     ).toBeVisible();
+
+    orderLookupPage = new OrderLookupPage(page);
   });
 
-  async function searchOrder(page: Page, orderNumber: string) {
-    // Executar
-    await page.getByRole('textbox', { name: 'Número do Pedido' }).fill(orderNumber);
-    await page.getByRole('button', { name: 'Buscar Pedido' }).click();
-  }
-
-  async function validateOrderDetails(page: Page, orderResult: ReturnType<Page['getByTestId']>, order: {
-    number: string;
-    model: string;
-    color: string;
-    interior: string;
-    wheels: string;
-    customer: {
-      name: string;
-      email: string;
-    };
-    payment: string;
-  }) {
+  async function validateOrderDetails(
+    orderResult: ReturnType<Page['getByTestId']>,
+    order: {
+      number: string;
+      model: string;
+      color: string;
+      interior: string;
+      wheels: string;
+      customer: {
+        name: string;
+        email: string;
+      };
+      payment: string;
+    }
+  ) {
     await expect(orderResult).toBeVisible();
 
     await expect(orderResult).toMatchAriaSnapshot(`
@@ -105,16 +107,15 @@ test.describe('Consultar Pedido', () => {
     };
 
     // Executar
-    await searchOrder(page, order.number);
+    await orderLookupPage.searchOrder(order.number);
 
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
     await expect(orderResult).toBeVisible();
-
     await expect(orderResult).toContainText(order.number);
 
-    await validateOrderDetails(page, orderResult, order);
+    await validateOrderDetails(orderResult, order);
     await validateOrderStatus(orderResult, order);
   });
 
@@ -137,16 +138,15 @@ test.describe('Consultar Pedido', () => {
     };
 
     // Executar
-    await searchOrder(page, order.number);
+    await orderLookupPage.searchOrder(order.number);
 
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
     await expect(orderResult).toBeVisible();
-
     await expect(orderResult).toContainText(order.number);
 
-    await validateOrderDetails(page, orderResult, order);
+    await validateOrderDetails(orderResult, order);
     await validateOrderStatus(orderResult, order);
   });
 
@@ -169,16 +169,15 @@ test.describe('Consultar Pedido', () => {
     };
 
     // Executar
-    await searchOrder(page, order.number);
+    await orderLookupPage.searchOrder(order.number);
 
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
     await expect(orderResult).toBeVisible();
-
     await expect(orderResult).toContainText(order.number);
 
-    await validateOrderDetails(page, orderResult, order);
+    await validateOrderDetails(orderResult, order);
     await validateOrderStatus(orderResult, order);
   });
 
@@ -188,7 +187,7 @@ test.describe('Consultar Pedido', () => {
     };
 
     // Executar
-    await searchOrder(page, order.number);
+    await orderLookupPage.searchOrder(order.number);
 
     // Validar
     await expect(
