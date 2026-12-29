@@ -28,7 +28,6 @@ test.describe('Consultar Pedido', () => {
   async function validateOrderDetails(
     orderResult: ReturnType<Page['getByTestId']>,
     order: {
-      number: string;
       model: string;
       color: string;
       interior: string;
@@ -67,31 +66,10 @@ test.describe('Consultar Pedido', () => {
     `);
   }
 
-  async function validateOrderStatus(
-    orderResult: ReturnType<Page['getByTestId']>,
-    order: {
-      status: string;
-      background: string;
-      textColor: string;
-      icon: RegExp;
-    }
-  ) {
-    const statusBadge = orderResult.getByRole('status');
-
-    await expect(statusBadge).toBeVisible();
-    await expect(statusBadge).toContainText(order.status);
-    await expect(statusBadge).toHaveClass(new RegExp(order.background));
-    await expect(statusBadge).toHaveClass(new RegExp(order.textColor));
-
-    const statusIcon = statusBadge.locator('svg');
-
-    await expect(statusIcon).toHaveClass(order.icon);
-  }
-
   test('deve consultar um pedido aprovado', async ({ page }) => {
     const order = {
       number: 'VLO-EH7Y1U',
-      status: 'APROVADO',
+      status: 'APROVADO' as const,
       model: 'Velô Sprint',
       color: 'Glacier Blue',
       interior: 'cream',
@@ -101,9 +79,6 @@ test.describe('Consultar Pedido', () => {
         email: 'teste@teste.com.br',
       },
       payment: 'À Vista',
-      background: 'bg-green-100',
-      textColor: 'text-green-700',
-      icon: /lucide-circle-check-big/,
     };
 
     // Executar
@@ -112,17 +87,15 @@ test.describe('Consultar Pedido', () => {
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
-    await expect(orderResult).toBeVisible();
     await expect(orderResult).toContainText(order.number);
-
     await validateOrderDetails(orderResult, order);
-    await validateOrderStatus(orderResult, order);
+    await orderLookupPage.validateStatusBadge(order.status);
   });
 
   test('deve consultar um pedido reprovado', async ({ page }) => {
     const order = {
       number: 'VLO-ROHMAJ',
-      status: 'REPROVADO',
+      status: 'REPROVADO' as const,
       model: 'Velô Sprint',
       color: 'Glacier Blue',
       interior: 'cream',
@@ -132,9 +105,6 @@ test.describe('Consultar Pedido', () => {
         email: 'teste@teste.com.br',
       },
       payment: 'À Vista',
-      background: 'bg-red-100',
-      textColor: 'text-red-700',
-      icon: /lucide-circle-x/,
     };
 
     // Executar
@@ -143,17 +113,15 @@ test.describe('Consultar Pedido', () => {
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
-    await expect(orderResult).toBeVisible();
     await expect(orderResult).toContainText(order.number);
-
     await validateOrderDetails(orderResult, order);
-    await validateOrderStatus(orderResult, order);
+    await orderLookupPage.validateStatusBadge(order.status);
   });
 
   test('deve consultar um pedido em análise', async ({ page }) => {
     const order = {
       number: 'VLO-4K1ZM3',
-      status: 'EM_ANALISE',
+      status: 'EM_ANALISE' as const,
       model: 'Velô Sprint',
       color: 'Lunar White',
       interior: 'cream',
@@ -163,9 +131,6 @@ test.describe('Consultar Pedido', () => {
         email: 'teste@teste.com.br',
       },
       payment: 'À Vista',
-      background: 'bg-yellow-100',
-      textColor: 'text-yellow-700',
-      icon: /lucide-clock/,
     };
 
     // Executar
@@ -174,11 +139,9 @@ test.describe('Consultar Pedido', () => {
     // Validar
     const orderResult = page.getByTestId(`order-result-${order.number}`);
 
-    await expect(orderResult).toBeVisible();
     await expect(orderResult).toContainText(order.number);
-
     await validateOrderDetails(orderResult, order);
-    await validateOrderStatus(orderResult, order);
+    await orderLookupPage.validateStatusBadge(order.status);
   });
 
   test('deve exibir mensagem ao consultar um pedido inexistente', async ({ page }) => {
