@@ -1,72 +1,25 @@
-
-import { test, expect, type Page } from '@playwright/test';
+import { test } from '@playwright/test';
 import { generateOrderNumber } from '../support/helpers.ts';
-import { OrderLookupPage } from '../support/pages/consultaPedidoPage.ts';
+import { LandingPage } from '../support/pages/LandingPage.ts';
+import { OrderLookupPage } from '../support/pages/OrderLookupPage.ts';
 
 // AAA - Preparar, Executar e Validar
 
 test.describe('Consultar Pedido', () => {
+  let landingPage: LandingPage;
   let orderLookupPage: OrderLookupPage;
 
   test.beforeEach(async ({ page }) => {
     // Preparar
-    await page.goto('http://localhost:5173/');
-
-    await expect(
-      page.getByTestId('hero-section').getByRole('heading')
-    ).toContainText('Velô Sprint');
-
-    await page.getByRole('link', { name: 'Consultar Pedido' }).click();
-
-    await expect(
-      page.getByRole('heading', { name: 'Consultar Pedido' })
-    ).toBeVisible();
-
+    landingPage = new LandingPage(page);
     orderLookupPage = new OrderLookupPage(page);
+
+    await landingPage.navigate();
+    await landingPage.validateLandingPage();
+    await landingPage.navigateToOrderLookup();
   });
 
-  async function validateOrderDetails(
-    orderResult: ReturnType<Page['getByTestId']>,
-    order: {
-      model: string;
-      color: string;
-      interior: string;
-      wheels: string;
-      customer: {
-        name: string;
-        email: string;
-      };
-      payment: string;
-    }
-  ) {
-    await expect(orderResult).toBeVisible();
-
-    await expect(orderResult).toMatchAriaSnapshot(`
-      - img "Velô Sprint"
-      - paragraph: Modelo
-      - paragraph: ${order.model}
-      - paragraph: Cor
-      - paragraph: ${order.color}
-      - paragraph: Interior
-      - paragraph: ${order.interior}
-      - paragraph: Rodas
-      - paragraph: ${order.wheels}
-      - heading "Dados do Cliente" [level=4]
-      - paragraph: Nome
-      - paragraph: ${order.customer.name}
-      - paragraph: Email
-      - paragraph: ${order.customer.email}
-      - paragraph: Loja de Retirada
-      - paragraph
-      - paragraph: Data do Pedido
-      - paragraph: /\\d+\\/\\d+\\/\\d+/
-      - heading "Pagamento" [level=4]
-      - paragraph: ${order.payment}
-      - paragraph: /R\\$ \\d+\\.\\d+,\\d+/
-    `);
-  }
-
-  test('deve consultar um pedido aprovado', async ({ page }) => {
+  test('deve consultar um pedido aprovado', async () => {
     const order = {
       number: 'VLO-EH7Y1U',
       status: 'APROVADO' as const,
@@ -85,14 +38,11 @@ test.describe('Consultar Pedido', () => {
     await orderLookupPage.searchOrder(order.number);
 
     // Validar
-    const orderResult = page.getByTestId(`order-result-${order.number}`);
-
-    await expect(orderResult).toContainText(order.number);
-    await validateOrderDetails(orderResult, order);
+    await orderLookupPage.validateOrderDetails(order);
     await orderLookupPage.validateStatusBadge(order.status);
   });
 
-  test('deve consultar um pedido reprovado', async ({ page }) => {
+  test('deve consultar um pedido reprovado', async () => {
     const order = {
       number: 'VLO-ROHMAJ',
       status: 'REPROVADO' as const,
@@ -111,14 +61,11 @@ test.describe('Consultar Pedido', () => {
     await orderLookupPage.searchOrder(order.number);
 
     // Validar
-    const orderResult = page.getByTestId(`order-result-${order.number}`);
-
-    await expect(orderResult).toContainText(order.number);
-    await validateOrderDetails(orderResult, order);
+    await orderLookupPage.validateOrderDetails(order);
     await orderLookupPage.validateStatusBadge(order.status);
   });
 
-  test('deve consultar um pedido em análise', async ({ page }) => {
+  test('deve consultar um pedido em análise', async () => {
     const order = {
       number: 'VLO-4K1ZM3',
       status: 'EM_ANALISE' as const,
@@ -137,14 +84,11 @@ test.describe('Consultar Pedido', () => {
     await orderLookupPage.searchOrder(order.number);
 
     // Validar
-    const orderResult = page.getByTestId(`order-result-${order.number}`);
-
-    await expect(orderResult).toContainText(order.number);
-    await validateOrderDetails(orderResult, order);
+    await orderLookupPage.validateOrderDetails(order);
     await orderLookupPage.validateStatusBadge(order.status);
   });
 
-  test('deve exibir mensagem ao consultar um pedido inexistente', async ({ page }) => {
+  test('deve exibir mensagem ao consultar um pedido inexistente', async () => {
     const order = {
       number: generateOrderNumber(),
     };
@@ -153,12 +97,6 @@ test.describe('Consultar Pedido', () => {
     await orderLookupPage.searchOrder(order.number);
 
     // Validar
-    await expect(
-      page.getByRole('heading', { name: 'Pedido não encontrado' })
-    ).toBeVisible();
-
-    await expect(
-      page.getByText('Verifique o número do pedido e tente novamente')
-    ).toBeVisible();
+    await orderLookupPage.validateOrderNotFound();
   });
 });
