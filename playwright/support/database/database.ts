@@ -21,6 +21,35 @@ export function getDatabase(): Kysely<Database> {
     );
   }
 
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(connectionString);
+  } catch {
+    throw new Error('PLAYWRIGHT_DATABASE_URL is not a valid URL.');
+  }
+
+  const productionRef =
+    process.env.SUPABASE_PRODUCTION_PROJECT_REF?.trim() || 'nlfmrednhswfkjcaeepq';
+  const previewRef = process.env.SUPABASE_PREVIEW_PROJECT_REF?.trim();
+  const target = [
+    parsedUrl.hostname,
+    decodeURIComponent(parsedUrl.username),
+    decodeURIComponent(parsedUrl.pathname),
+    decodeURIComponent(parsedUrl.search),
+  ].join(' ');
+  const identity = `${parsedUrl.hostname} ${decodeURIComponent(parsedUrl.username)}`;
+
+  if (target.includes(productionRef)) {
+    throw new Error(
+      'Refusing to connect Playwright E2E tests to the Supabase Production database.'
+    );
+  }
+  if (previewRef && !identity.includes(previewRef)) {
+    throw new Error(
+      'PLAYWRIGHT_DATABASE_URL does not match SUPABASE_PREVIEW_PROJECT_REF.'
+    );
+  }
+
   const pool = new Pool({
     connectionString,
     ...(process.env.PLAYWRIGHT_DATABASE_SSL_REJECT_UNAUTHORIZED === 'false'

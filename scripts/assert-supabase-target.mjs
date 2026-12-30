@@ -48,8 +48,14 @@ function verifyDatabasePreview() {
     fail('PLAYWRIGHT_DATABASE_URL must use postgres:// or postgresql:// protocol.');
   }
 
-  const target = `${databaseUrl.hostname} ${decodeURIComponent(databaseUrl.username)}`;
-  if (!target.includes(previewRef) || target.includes(productionRef)) {
+  const target = [
+    databaseUrl.hostname,
+    decodeURIComponent(databaseUrl.username),
+    decodeURIComponent(databaseUrl.pathname),
+    decodeURIComponent(databaseUrl.search),
+  ].join(' ');
+  const identity = `${databaseUrl.hostname} ${decodeURIComponent(databaseUrl.username)}`;
+  if (!identity.includes(previewRef) || target.includes(productionRef)) {
     fail('E2E database URL does not identify the isolated Supabase Preview project.');
   }
 

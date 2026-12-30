@@ -10,10 +10,15 @@ on:
   workflow_dispatch:
     inputs:
       deploy_production:
-        description: 'Build and deploy to Production after Preview E2E tests pass'
+        description: 'Build and deploy to Production after Preview E2E tests pass (manual authorization required)'
         required: false
         default: false
         type: boolean
+      confirm_production:
+        description: 'Type DEPLOY_PRODUCTION to authorize a fresh Production build and deploy'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -30,6 +35,7 @@ jobs:
   unit-tests:
     name: Quality & Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,9 +46,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: yarn
 
-      - name: Enable Corepack / Yarn
-        run: corepack enable
-
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
@@ -52,12 +55,13 @@ jobs:
       - name: Run TypeScript typecheck
         run: yarn typecheck
 
-      - name: Run unit tests
+      - name: Run unit and guard tests
         run: yarn test:unit
 
   preview:
     name: Build & Deploy Preview
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: unit-tests
     outputs:
       deployment-url: ${{ steps.deploy_preview.outputs.deployment-url }}
@@ -77,9 +81,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: yarn
-
-      - name: Enable Corepack / Yarn
-        run: corepack enable
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
@@ -132,6 +133,7 @@ jobs:
   e2e:
     name: Playwright E2E (Preview DB)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: preview
     env:
       CI: true
@@ -149,9 +151,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: yarn
-
-      - name: Enable Corepack / Yarn
-        run: corepack enable
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
@@ -182,12 +181,18 @@ jobs:
           retention-days: 7
 
   production:
-    name: Rebuild & Deploy Production
+    name: Rebuild & Deploy Production (Manual Gate)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [unit-tests, preview, e2e]
+    # Production NEVER runs automatically on push or pull_request.
+    # It requires manual workflow_dispatch on main with explicit confirmation
+    # AND all Preview quality/E2E gates passing first.
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_production == true)
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.deploy_production == true &&
+      inputs.confirm_production == 'DEPLOY_PRODUCTION'
     environment: production
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -205,9 +210,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: yarn
-
-      - name: Enable Corepack / Yarn
-        run: corepack enable
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile

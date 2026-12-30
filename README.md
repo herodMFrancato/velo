@@ -23,7 +23,9 @@ Por isso, o workflow [`.github/workflows/cd.yml`](.github/workflows/cd.yml):
 1. Executa `lint`, `typecheck` e testes unitários (`vitest`).
 2. Baixa variáveis de **Preview** (`vercel pull --environment=preview`), valida o alvo, compila (`vercel build`), verifica que o bundle embutiu **somente** o ref de Preview e faz deploy de Preview.
 3. Valida `PLAYWRIGHT_DATABASE_URL` (deve apontar **somente** para Preview) e roda a suíte **Playwright E2E** contra a URL de Preview publicada, salvando `playwright-report` como artifact.
-4. **Somente após aprovação dos testes E2E** (e apenas em `push` na `main`, ou `workflow_dispatch` com `deploy_production=true`), baixa variáveis de **Production** (`vercel pull --environment=production`), valida o alvo, gera um **novo build** (`vercel build --prod`), verifica que o bundle embutiu **somente** o ref de Production e publica com `vercel deploy --prebuilt --prod`.
+4. **Somente após aprovação dos testes E2E** e mediante **disparo manual explicitamente autorizado** (`workflow_dispatch` na `main` com `deploy_production=true` e `confirm_production=DEPLOY_PRODUCTION`), baixa variáveis de **Production** (`vercel pull --environment=production`), valida o alvo, gera um **novo build** (`vercel build --prod`), verifica que o bundle embutiu **somente** o ref de Production e publica com `vercel deploy --prebuilt --prod`.
+
+> Um simples `git push` na branch `main` **nunca** publica automaticamente em Production. Além disso, o job `production` usa o GitHub Environment `production`, permitindo exigir aprovadores obrigatórios nas configurações do repositório.
 
 ---
 
@@ -217,7 +219,22 @@ src/
 
 ---
 
+## Diagnóstico: GitHub Actions parado em `Waiting for a runner to pick up this job...`
+
+Como até o workflow mínimo [`.github/workflows/runner-test.yml`](.github/workflows/runner-test.yml) (sem secrets, sem Vercel e sem Supabase) permaneceu em fila, a causa é **externa ao código do repositório**:
+
+1. **Status oficial do GitHub Actions:** verifique [githubstatus.com](https://www.githubstatus.com/) (em **30/12/2026**, o GitHub registrou incidente de atrasos em atualizações de *runner groups* do Actions).
+2. **Billing e limites de uso:** em **Settings → Billing and plans**, confirme se há minutos gratuitos disponíveis e se o *spending limit* não está travado em `$0` com cota esgotada.
+3. **Permissões de Actions:** em **Settings → Actions → General**, confirme que *hosted runners* e actions estão habilitados.
+4. **Aprovações de Environment / Concurrency:** verifique se existe algum banner de aprovação pendente na execução do workflow.
+
+> O arquivo `.github/workflows/runner-test.yml` é temporário e pode ser removido assim que o GitHub Actions voltar a despachar runners normalmente.
+
+---
+
 ## Notas de Segurança
 
 - Arquivos `.env`, `.env.test.local`, `docs/db-password.txt`, `.vercel/` e `supabase/.temp/` não devem ser versionados.
 - Caso `docs/db-password.txt` ou `.env` já tenham sido enviados ao repositório anteriormente, remova-os do índice (`git rm --cached`) e **rotacione a senha do banco no painel do Supabase**.
+- A camada de banco do Playwright (`playwright/support/database/database.ts`) também possui uma trava em runtime que recusa conexões ao banco de produção (`nlfmrednhswfkjcaeepq`), mesmo em execuções locais.
+- Consulte o documento completo de entrega em [`docs/entrega-desafio-preview-isolado.md`](docs/entrega-desafio-preview-isolado.md).
