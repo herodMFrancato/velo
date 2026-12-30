@@ -1,13 +1,19 @@
 import { test as base } from '@playwright/test';
+import { createConfiguratorActions } from './actions/configuratorActions';
+import { createLandingActions } from './actions/landingActions';
 import { createOrderLookupActions } from './actions/orderLookupActions';
 
 export type App = {
+  landing: ReturnType<typeof createLandingActions>;
+  configurator: ReturnType<typeof createConfiguratorActions>;
   orderLookup: ReturnType<typeof createOrderLookupActions>;
 };
 
 export const test = base.extend<{ app: App }>({
   app: async ({ page }, use) => {
     const app: App = {
+      landing: createLandingActions(page),
+      configurator: createConfiguratorActions(page),
       orderLookup: createOrderLookupActions(page),
     };
     await use(app);

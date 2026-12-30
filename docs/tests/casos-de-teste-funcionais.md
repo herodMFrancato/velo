@@ -735,6 +735,38 @@ Registrar o comportamento de acesso aplicável ao único perfil informado.
 - Permissões por perfil são não aplicáveis até o produto implementar autenticação/roles.
 - A política RLS pública atual não restringe a leitura no banco ao `order_number`; registrar como risco funcional/de acesso para decisão, sem ampliar este caso para teste de segurança avançado.
 
+### CT30 - Desmarcar opcionais e manter o preço base no checkout
+
+#### Objetivo
+Validar o cálculo acumulado dos opcionais, a remoção dos adicionais ao desmarcá-los e a persistência da configuração sem opcionais ao avançar para o checkout.
+
+#### Pré-Condições
+- Cliente está no configurador com uma configuração limpa.
+- Rodas Aero estão selecionadas e o preço inicial é R$ 40.000.
+- Ambos os opcionais estão desmarcados.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1 | Conferir o preço inicial e o estado dos opcionais. | O total é R$ 40.000 e Precision Park e Flux Capacitor estão desmarcados. |
+| 2 | Marcar Precision Park. | O total aumenta para R$ 45.500. |
+| 3 | Marcar Flux Capacitor. | O total acumulado aumenta para R$ 50.500. |
+| 4 | Desmarcar Precision Park. | O total é recalculado para R$ 45.000, mantendo apenas Flux Capacitor. |
+| 5 | Desmarcar Flux Capacitor. | Ambos ficam desmarcados e o total retorna para R$ 40.000. |
+| 6 | Acionar “Monte o Seu”. | A rota `/order` abre sem perder o estado final da configuração. |
+| 7 | Conferir o resumo do checkout. | O total permanece R$ 40.000 e nenhum opcional é listado. |
+
+#### Resultados Esperados
+- Cada opcional altera o preço somente enquanto está marcado.
+- Após remover os dois opcionais, o checkout recebe configuração sem opcionais e preço base.
+
+#### Critérios de Aceitação
+- Precision Park acrescenta R$ 5.500 e Flux Capacitor acrescenta R$ 5.000.
+- O total intermediário com ambos selecionados é R$ 50.500.
+- O total final após desmarcar ambos é R$ 40.000.
+- O checkout não exibe adicionais removidos e mantém o total de R$ 40.000.
+
 ## Cobertura e Limitações
 
 - Os casos cobrem fluxos felizes, negativos, campos obrigatórios, preços, crédito, confirmação, consulta e perfil Cliente.

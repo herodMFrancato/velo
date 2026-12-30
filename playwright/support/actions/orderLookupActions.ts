@@ -29,19 +29,11 @@ export function createOrderLookupActions(page: Page) {
       searchButton,
     },
     async open() {
-      await page.goto('http://localhost:5173/');
-
-      await expect(
-        page.getByTestId('hero-section').getByRole('heading')
-      ).toContainText('Velô Sprint');
-
-      await page
-        .getByRole('link', { name: 'Consultar Pedido' })
-        .click();
-
+      await page.goto('/lookup');
       await expect(
         page.getByRole('heading', { name: 'Consultar Pedido' })
       ).toBeVisible();
+      await expect(orderInput).toBeVisible();
     },
     async searchOrder(code: string) {
       await orderInput.fill(code);

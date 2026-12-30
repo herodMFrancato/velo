@@ -1,5 +1,5 @@
 import { expect, test } from '../support/fixtures';
-import { generateOrderNumber } from '../support/helpers.ts';
+import { generateOrderNumber } from '../support/helpers';
 
 test.describe('Consultar Pedido', () => {
   test.beforeEach(async ({ app }) => {
