@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, Navigate, Link } from 'react-router-dom';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, Clock, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Order, formatPrice, ExteriorColor, WheelType } from '@/store/configuratorStore';
@@ -42,7 +42,31 @@ const Success = () => {
     return <Navigate to="/" replace />;
   }
 
-  const isApproved = order.status === 'APROVADO';
+  const statusPresentation = {
+    APROVADO: {
+      title: 'Pedido Aprovado!',
+      description: 'Seu pedido foi processado com sucesso. Em breve entraremos em contato.',
+      icon: CheckCircle,
+      iconStyle: 'bg-success/10 text-success',
+      titleStyle: 'text-success',
+    },
+    EM_ANALISE: {
+      title: 'Pedido em Análise!',
+      description: 'Seu pedido está em análise. Você poderá consultar o status pelo número do pedido.',
+      icon: Clock,
+      iconStyle: 'bg-yellow-100 text-yellow-700',
+      titleStyle: 'text-yellow-700',
+    },
+    REPROVADO: {
+      title: 'Pedido Reprovado!',
+      description: 'Infelizmente seu crédito não foi aprovado. Tente novamente com pagamento à vista.',
+      icon: XCircle,
+      iconStyle: 'bg-destructive/10 text-destructive',
+      titleStyle: 'text-destructive',
+    },
+  } as const;
+  const presentation = statusPresentation[order.status];
+  const StatusIcon = presentation.icon;
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
@@ -54,15 +78,9 @@ const Success = () => {
       <div className="w-full max-w-2xl bg-card rounded-lg shadow-elegant-lg p-8 animate-scale-in">
         {/* Status Icon */}
         <div className="flex justify-center mb-6">
-          {isApproved ? (
-            <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center">
-              <CheckCircle className="w-12 h-12 text-success" />
-            </div>
-          ) : (
-            <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center">
-              <XCircle className="w-12 h-12 text-destructive" />
-            </div>
-          )}
+          <div className={cn('w-20 h-20 rounded-full flex items-center justify-center', presentation.iconStyle)}>
+            <StatusIcon className="w-12 h-12" />
+          </div>
         </div>
 
         {/* Status Message */}
@@ -71,16 +89,12 @@ const Success = () => {
             data-testid="success-status"
             className={cn(
               'font-display text-3xl font-bold mb-2',
-              isApproved ? 'text-success' : 'text-destructive'
+              presentation.titleStyle
             )}
           >
-            {isApproved ? 'Pedido Aprovado!' : 'Crédito Reprovado'}
+            {presentation.title}
           </h1>
-          <p className="text-muted-foreground">
-            {isApproved
-              ? 'Seu pedido foi processado com sucesso. Em breve entraremos em contato.'
-              : 'Infelizmente seu crédito não foi aprovado. Tente novamente com pagamento à vista.'}
-          </p>
+          <p className="text-muted-foreground">{presentation.description}</p>
         </div>
 
         {/* Order Summary */}

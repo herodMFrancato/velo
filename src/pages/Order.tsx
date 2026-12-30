@@ -58,12 +58,35 @@ const stores = [
   'Velô Ibirapuera - Av. Ibirapuera, 3000',
 ];
 
+function hasValidCpfCheckDigits(cpf: string): boolean {
+  const digits = cpf.replace(/\D/g, '');
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
+    return false;
+  }
+
+  const calculateDigit = (length: number): number => {
+    const sum = Array.from({ length }, (_, index) =>
+      Number(digits[index]) * (length + 1 - index)
+    ).reduce((total, value) => total + value, 0);
+    const remainder = (sum * 10) % 11;
+    return remainder === 10 ? 0 : remainder;
+  };
+
+  return (
+    Number(digits[9]) === calculateDigit(9) &&
+    Number(digits[10]) === calculateDigit(10)
+  );
+}
+
 const orderSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
   surname: z.string().min(2, 'Sobrenome deve ter pelo menos 2 caracteres'),
   email: z.string().email('Email inválido'),
   phone: z.string().min(14, 'Telefone inválido'),
-  cpf: z.string().min(14, 'CPF inválido'),
+  cpf: z
+    .string()
+    .regex(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/, 'CPF inválido')
+    .refine(hasValidCpfCheckDigits, 'CPF inválido'),
   store: z.string().min(1, 'Selecione uma loja'),
   terms: z.boolean().refine((val) => val === true, 'Aceite os termos'),
 });
@@ -141,7 +164,7 @@ const Order = () => {
             title: 'Erro',
             description: 'Falha ao consultar análise de crédito. Verifique seus dados ou tente mais tarde.',
             variant: 'destructive',
-            // @ts-ignore - data-testid para testes
+            // @ts-expect-error data-testid para testes
             'data-testid': 'toast-error',
           });
           setIsSubmitting(false);
@@ -175,7 +198,7 @@ const Order = () => {
           title: 'Erro',
           description: 'Falha ao consultar análise de crédito. Verifique seus dados ou tente mais tarde.',
           variant: 'destructive',
-          // @ts-ignore - data-testid para testes
+          // @ts-expect-error data-testid para testes
           'data-testid': 'toast-error',
         });
         setIsSubmitting(false);
@@ -257,7 +280,7 @@ const Order = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Form */}
           <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="space-y-8">
+            <form noValidate onSubmit={handleSubmit} className="space-y-8">
               {/* Personal Info */}
               <section className="bg-card rounded-lg p-6 shadow-elegant">
                 <h2 className="font-display text-lg font-semibold mb-6">Dados Pessoais</h2>
