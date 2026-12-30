@@ -1,5 +1,5 @@
 import { Page, expect } from '@playwright/test';
-import { Navbar } from '../components/NavBar';
+import { Navbar } from './NavBar';
 
 export class LandingPage {
   private navbar: Navbar;

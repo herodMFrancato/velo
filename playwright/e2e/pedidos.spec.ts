@@ -1,25 +1,12 @@
-import { test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { generateOrderNumber } from '../support/helpers.ts';
-import { LandingPage } from '../support/pages/LandingPage.ts';
-import { OrderLookupPage } from '../support/pages/OrderLookupPage.ts';
-
-// AAA - Preparar, Executar e Validar
 
 test.describe('Consultar Pedido', () => {
-  let landingPage: LandingPage;
-  let orderLookupPage: OrderLookupPage;
-
-  test.beforeEach(async ({ page }) => {
-    // Preparar
-    landingPage = new LandingPage(page);
-    orderLookupPage = new OrderLookupPage(page);
-
-    await landingPage.navigate();
-    await landingPage.validateLandingPage();
-    await landingPage.navigateToOrderLookup();
+  test.beforeEach(async ({ app }) => {
+    await app.orderLookup.open();
   });
 
-  test('deve consultar um pedido aprovado', async () => {
+  test('deve consultar um pedido aprovado', async ({ app }) => {
     const order = {
       number: 'VLO-EH7Y1U',
       status: 'APROVADO' as const,
@@ -34,15 +21,12 @@ test.describe('Consultar Pedido', () => {
       payment: 'À Vista',
     };
 
-    // Executar
-    await orderLookupPage.searchOrder(order.number);
-
-    // Validar
-    await orderLookupPage.validateOrderDetails(order);
-    await orderLookupPage.validateStatusBadge(order.status);
+    await app.orderLookup.searchOrder(order.number);
+    await app.orderLookup.validateOrderDetails(order);
+    await app.orderLookup.validateStatusBadge(order.status);
   });
 
-  test('deve consultar um pedido reprovado', async () => {
+  test('deve consultar um pedido reprovado', async ({ app }) => {
     const order = {
       number: 'VLO-ROHMAJ',
       status: 'REPROVADO' as const,
@@ -57,15 +41,12 @@ test.describe('Consultar Pedido', () => {
       payment: 'À Vista',
     };
 
-    // Executar
-    await orderLookupPage.searchOrder(order.number);
-
-    // Validar
-    await orderLookupPage.validateOrderDetails(order);
-    await orderLookupPage.validateStatusBadge(order.status);
+    await app.orderLookup.searchOrder(order.number);
+    await app.orderLookup.validateOrderDetails(order);
+    await app.orderLookup.validateStatusBadge(order.status);
   });
 
-  test('deve consultar um pedido em análise', async () => {
+  test('deve consultar um pedido em análise', async ({ app }) => {
     const order = {
       number: 'VLO-4K1ZM3',
       status: 'EM_ANALISE' as const,
@@ -80,23 +61,28 @@ test.describe('Consultar Pedido', () => {
       payment: 'À Vista',
     };
 
-    // Executar
-    await orderLookupPage.searchOrder(order.number);
-
-    // Validar
-    await orderLookupPage.validateOrderDetails(order);
-    await orderLookupPage.validateStatusBadge(order.status);
+    await app.orderLookup.searchOrder(order.number);
+    await app.orderLookup.validateOrderDetails(order);
+    await app.orderLookup.validateStatusBadge(order.status);
   });
 
-  test('deve exibir mensagem ao consultar um pedido inexistente', async () => {
+  test('deve exibir mensagem ao consultar um pedido inexistente', async ({ app }) => {
     const order = {
       number: generateOrderNumber(),
     };
 
-    // Executar
-    await orderLookupPage.searchOrder(order.number);
-
-    // Validar
-    await orderLookupPage.validateOrderNotFound();
+    await app.orderLookup.searchOrder(order.number);
+    await app.orderLookup.validateOrderNotFound();
   });
+
+  test('deve manter o botão de busca desabilitado com campo vazio ou apenas espaços', async ({ app }) => {
+    const { orderInput, searchButton } = app.orderLookup.elements;
+
+    await expect(searchButton).toBeDisabled();
+
+    await orderInput.fill('   ');
+
+    await expect(searchButton).toBeDisabled();
+  });
+
 });

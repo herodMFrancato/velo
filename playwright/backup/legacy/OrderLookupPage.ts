@@ -1,4 +1,3 @@
-
 import { Page, expect } from '@playwright/test';
 
 type OrderStatus = 'APROVADO' | 'REPROVADO' | 'EM_ANALISE';
@@ -59,11 +58,9 @@ export class OrderLookupPage {
     await expect(statusBadge).toHaveClass(
       new RegExp(classes.background)
     );
-
     await expect(statusBadge).toHaveClass(
       new RegExp(classes.text)
     );
-
     await expect(
       statusBadge.locator('svg')
     ).toHaveClass(new RegExp(classes.icon));
