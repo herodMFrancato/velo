@@ -84,7 +84,12 @@ export function createCheckoutActions(page: Page) {
   };
 
   return {
-    elements: { fields, alerts },
+    elements: {
+      fields,
+      alerts,
+      financingPayment: page.getByTestId('payment-financiamento'),
+      summaryTotal: page.getByTestId('summary-total-price'),
+    },
 
     async openCheckout() {
       await page.goto('/configure');

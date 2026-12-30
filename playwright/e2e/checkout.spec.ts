@@ -148,11 +148,42 @@ test.describe('Checkout', () => {
       expect(mockedServices.submittedOrders[0].status).toBe('APROVADO');
     });
 
+    test('deve calcular 12 parcelas com juros compostos de 2 por cento ao mês', async ({ app }) => {
+      const mockedServices = await prepareMockedCheckout(app.checkout, 710);
+
+      await app.checkout.selectPaymentMethod('Financiamento');
+      await expect(app.checkout.elements.financingPayment).toContainText(
+        '12x de R$ 3.782,38'
+      );
+      await expect(app.checkout.elements.summaryTotal).toHaveText(
+        'R$ 45.388,56'
+      );
+
+      await app.checkout.acceptTerms();
+      await app.checkout.submit();
+      await app.checkout.expectResult('Pedido Aprovado!');
+      expect(mockedServices.submittedOrders[0].total_price).toBe(45388.56);
+    });
+
     test('deve encaminhar para análise score entre 501 e 700', async ({ app }) => {
       const mockedServices = await submitFinancing(app.checkout, 600);
 
       await app.checkout.expectResult('Pedido em Análise!');
       expect(mockedServices.creditRequests).toHaveLength(1);
+      expect(mockedServices.submittedOrders[0].status).toBe('EM_ANALISE');
+    });
+
+    test('deve encaminhar score exatamente 501 para análise', async ({ app }) => {
+      const mockedServices = await submitFinancing(app.checkout, 501);
+
+      await app.checkout.expectResult('Pedido em Análise!');
+      expect(mockedServices.submittedOrders[0].status).toBe('EM_ANALISE');
+    });
+
+    test('deve encaminhar score exatamente 700 para análise sem entrada', async ({ app }) => {
+      const mockedServices = await submitFinancing(app.checkout, 700);
+
+      await app.checkout.expectResult('Pedido em Análise!');
       expect(mockedServices.submittedOrders[0].status).toBe('EM_ANALISE');
     });
 
@@ -172,6 +203,13 @@ test.describe('Checkout', () => {
 
     test('deve aprovar score baixo com entrada igual a 50 por cento', async ({ app }) => {
       const mockedServices = await submitFinancing(app.checkout, 450, '20000');
+
+      await app.checkout.expectResult('Pedido Aprovado!');
+      expect(mockedServices.submittedOrders[0].status).toBe('APROVADO');
+    });
+
+    test('deve aprovar score 700 com entrada igual a 50 por cento', async ({ app }) => {
+      const mockedServices = await submitFinancing(app.checkout, 700, '20000');
 
       await app.checkout.expectResult('Pedido Aprovado!');
       expect(mockedServices.submittedOrders[0].status).toBe('APROVADO');

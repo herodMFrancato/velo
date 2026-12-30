@@ -19,6 +19,7 @@ import {
 import {
   useConfiguratorStore,
   calculateTotalPrice,
+  calculateInstallment,
   formatPrice,
   ExteriorColor,
   WheelType,
@@ -120,9 +121,8 @@ const Order = () => {
   const totalPrice = calculateTotalPrice(configuration);
   
   // Cálculo dinâmico das parcelas baseado no valor da entrada
-  // Parcela = (Total - Entrada) / 12 * 1.02
   const amountToFinance = Math.max(0, totalPrice - entryValue);
-  const installmentValue = (amountToFinance / 12) * 1.02;
+  const installmentValue = calculateInstallment(amountToFinance);
   const totalFinanced = installmentValue * 12;
 
   const handleChange = (field: keyof FormData, value: string | boolean) => {
@@ -174,9 +174,8 @@ const Order = () => {
         const score = data.score;
         const entryPercentage = entryValue / totalPrice;
 
-        // Regras de Decisão (Ordem de Avaliação)
-        // 1️⃣ Regra da Entrada Alta: SE (Entrada >= 50% do Total) E (Score < 700) → APROVADO
-        if (entryPercentage >= 0.5 && score < 700) {
+        // A entrada de pelo menos 50% aprova independentemente do score.
+        if (entryPercentage >= 0.5) {
           orderStatus = 'APROVADO';
         }
         // 2️⃣ Score Alto: SE Score > 700 → APROVADO
