@@ -1,0 +1,56 @@
+{
+  "approved": {
+    "number": "VLO-SE4R01",
+    "status": "APROVADO",
+    "model": "Velô Sprint",
+    "color": "Glacier Blue",
+    "interior": "cream",
+    "wheels": "aero Wheels",
+    "customer": {
+      "name": "Fernando Papito",
+      "email": "papito@velo.dev",
+      "document": "000.000.000-00",
+      "phone": "(11) 99999-9999"
+    },
+    "payment": "À Vista",
+    "payment_method": "avista",
+    "optionals": [],
+    "total_price": 40000
+  },
+  "rejected": {
+    "number": "VLO-SE4R02",
+    "status": "REPROVADO",
+    "model": "Velô Sprint",
+    "color": "Glacier Blue",
+    "interior": "cream",
+    "wheels": "aero Wheels",
+    "customer": {
+      "name": "Cliente Reprovado",
+      "email": "reprovado@example.test",
+      "document": "000.000.000-00",
+      "phone": "(11) 99999-9998"
+    },
+    "payment": "À Vista",
+    "payment_method": "avista",
+    "optionals": ["precision-park"],
+    "total_price": 45500
+  },
+  "underReview": {
+    "number": "VLO-SE4R03",
+    "status": "EM_ANALISE",
+    "model": "Velô Sprint",
+    "color": "Lunar White",
+    "interior": "cream",
+    "wheels": "aero Wheels",
+    "customer": {
+      "name": "Cliente Em Analise",
+      "email": "em-analise@example.test",
+      "document": "000.000.000-00",
+      "phone": "(11) 99999-9997"
+    },
+    "payment": "À Vista",
+    "payment_method": "avista",
+    "optionals": ["precision-park", "flux-capacitor"],
+    "total_price": 50500
+  }
+}

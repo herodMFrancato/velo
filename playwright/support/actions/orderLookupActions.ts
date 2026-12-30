@@ -1,9 +1,10 @@
 import { Page, expect } from '@playwright/test';
 
-type OrderStatus = 'APROVADO' | 'REPROVADO' | 'EM_ANALISE';
+import type { OrderStatus } from '../database/schema';
 
-type OrderDetails = {
+export type OrderDetails = {
   number: string;
+  status: OrderStatus;
   model: string;
   color: string;
   interior: string;

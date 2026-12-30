@@ -16,6 +16,8 @@ export const test = base.extend<{ app: App }>({
       configurator: createConfiguratorActions(page),
       orderLookup: createOrderLookupActions(page),
     };
+    // Playwright's fixture callback is not a React component or hook.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(app);
   },
 });
