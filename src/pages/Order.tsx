@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { type ComponentType, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import InputMask from 'react-input-mask';
+import InputMask, { type Props as InputMaskProps } from 'react-input-mask';
+
+const MaskedInput = InputMask as unknown as ComponentType<InputMaskProps>;
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
@@ -28,6 +30,7 @@ import {
 } from '@/store/configuratorStore';
 import { createOrder } from '@/hooks/useOrders';
 import { supabase } from '@/integrations/supabase/client';
+import { resolveCreditStatus } from '@/lib/financing';
 
 import logo from '@/assets/brand.svg';
 import glacierBlueAero from '@/assets/glacier-blue-aero-wheels.png';
@@ -172,24 +175,7 @@ const Order = () => {
         }
 
         const score = data.score;
-        const entryPercentage = entryValue / totalPrice;
-
-        // A entrada de pelo menos 50% aprova independentemente do score.
-        if (entryPercentage >= 0.5) {
-          orderStatus = 'APROVADO';
-        }
-        // 2️⃣ Score Alto: SE Score > 700 → APROVADO
-        else if (score > 700) {
-          orderStatus = 'APROVADO';
-        }
-        // 3️⃣ Score Médio: SE Score entre 501 e 700 → EM_ANALISE
-        else if (score >= 501 && score <= 700) {
-          orderStatus = 'EM_ANALISE';
-        }
-        // 4️⃣ Score Baixo: SE Score <= 500 → REPROVADO
-        else {
-          orderStatus = 'REPROVADO';
-        }
+        orderStatus = resolveCreditStatus(score, entryValue, totalPrice);
 
       } catch (err) {
         console.error('Credit analysis network error:', err);
@@ -320,7 +306,7 @@ const Order = () => {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="phone">Telefone</Label>
-                    <InputMask
+                    <MaskedInput
                       mask="(99) 99999-9999"
                       value={formData.phone}
                       onChange={(e) => handleChange('phone', e.target.value)}
@@ -333,12 +319,12 @@ const Order = () => {
                           className={cn(errors.phone && 'border-destructive')}
                         />
                       )}
-                    </InputMask>
+                    </MaskedInput>
                     {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="cpf">CPF</Label>
-                    <InputMask
+                    <MaskedInput
                       mask="999.999.999-99"
                       value={formData.cpf}
                       onChange={(e) => handleChange('cpf', e.target.value)}
@@ -351,7 +337,7 @@ const Order = () => {
                           className={cn(errors.cpf && 'border-destructive')}
                         />
                       )}
-                    </InputMask>
+                    </MaskedInput>
                     {errors.cpf && <p className="text-sm text-destructive">{errors.cpf}</p>}
                   </div>
                   <div className="space-y-2">

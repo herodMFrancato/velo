@@ -1,1 +1,3 @@
-project_id = "nlfmrednhswfkjcaeepq"
+# Local Supabase CLI project identifier (do not pin production project ref here).
+# Always pass `--project-ref <ref>` explicitly when linking or deploying remotely.
+project_id = "velo"

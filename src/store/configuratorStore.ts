@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+export { calculateInstallment } from '../lib/financing';
 
 export type ExteriorColor = 'glacier-blue' | 'midnight-black' | 'lunar-white';
 export type InteriorColor = 'carbon-black' | 'deep-blue';
@@ -79,14 +80,6 @@ export const calculateTotalPrice = (config: CarConfiguration): number => {
     }
   });
   return total;
-};
-
-export const calculateInstallment = (total: number): number => {
-  // 12x with 2% monthly compound interest
-  const monthlyRate = 0.02;
-  const months = 12;
-  const installment = (total * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
-  return Math.round(installment * 100) / 100;
 };
 
 export const formatPrice = (value: number): string => {
@@ -175,13 +168,24 @@ export const useConfiguratorStore = create<ConfiguratorState>()(
     {
       name: 'velo-configurator-storage',
       version: 2,
-      migrate: (persistedState: any) => {
-        if (persistedState?.configuration) {
-          const raw = persistedState.configuration.optionals;
-          const optionals = Array.isArray(raw) ? raw : [];
-          persistedState.configuration.optionals = optionals.filter(
-            (opt: any) => typeof opt === 'string' && opt in (OPTIONAL_PRICES as Record<string, number>)
-          );
+      migrate: (persistedState: unknown) => {
+        if (
+          persistedState &&
+          typeof persistedState === 'object' &&
+          'configuration' in persistedState
+        ) {
+          const state = persistedState as {
+            configuration?: { optionals?: unknown };
+          };
+          if (state.configuration) {
+            const raw = state.configuration.optionals;
+            const optionals = Array.isArray(raw) ? raw : [];
+            state.configuration.optionals = optionals.filter(
+              (opt: unknown): opt is OptionalFeature =>
+                typeof opt === 'string' &&
+                opt in (OPTIONAL_PRICES as Record<string, number>)
+            );
+          }
         }
         return persistedState;
       },

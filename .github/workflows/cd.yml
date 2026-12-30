@@ -1,0 +1,260 @@
+name: CD — Preview & Production (Isolated Supabase)
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: 'Build and deploy to Production after Preview E2E tests pass'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  VERCEL_CLI_VERSION: 'vercel@latest'
+
+jobs:
+  unit-tests:
+    name: Quality & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+
+      - name: Enable Corepack / Yarn
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Run lint
+        run: yarn lint
+
+      - name: Run TypeScript typecheck
+        run: yarn typecheck
+
+      - name: Run unit tests
+        run: yarn test:unit
+
+  preview:
+    name: Build & Deploy Preview
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    outputs:
+      deployment-url: ${{ steps.deploy_preview.outputs.deployment-url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
+      SUPABASE_PREVIEW_PROJECT_REF: ${{ vars.SUPABASE_PREVIEW_PROJECT_REF }}
+      SUPABASE_PRODUCTION_PROJECT_REF: ${{ vars.SUPABASE_PRODUCTION_PROJECT_REF }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+
+      - name: Enable Corepack / Yarn
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Validate required Vercel configuration
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "ERROR: VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID secrets are required."
+            exit 1
+          fi
+
+      - name: Pull Vercel Preview environment
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            npx --yes "$VERCEL_CLI_VERSION" pull --yes --environment=preview --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+          else
+            npx --yes "$VERCEL_CLI_VERSION" pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Verify Preview targets isolated Supabase
+        run: node scripts/assert-supabase-target.mjs preview
+
+      - name: Build Preview artifact
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            npx --yes "$VERCEL_CLI_VERSION" build --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+          else
+            npx --yes "$VERCEL_CLI_VERSION" build --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Verify Preview bundle embeds only Preview Supabase
+        run: node scripts/assert-supabase-target.mjs bundle-preview
+
+      - name: Deploy Preview artifact
+        id: deploy_preview
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            RAW_OUTPUT="$(npx --yes "$VERCEL_CLI_VERSION" deploy --prebuilt --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE")"
+          else
+            RAW_OUTPUT="$(npx --yes "$VERCEL_CLI_VERSION" deploy --prebuilt --token="$VERCEL_TOKEN")"
+          fi
+          PREVIEW_URL="$(printf '%s\n' "$RAW_OUTPUT" | tail -n 1 | tr -d '[:space:]')"
+          if [[ ! "$PREVIEW_URL" =~ ^https:// ]]; then
+            echo "ERROR: Unexpected Vercel preview deployment URL output."
+            exit 1
+          fi
+          echo "deployment-url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+          echo "Preview deployed at: $PREVIEW_URL"
+
+  e2e:
+    name: Playwright E2E (Preview DB)
+    runs-on: ubuntu-latest
+    needs: preview
+    env:
+      CI: true
+      PLAYWRIGHT_BASE_URL: ${{ needs.preview.outputs.deployment-url }}
+      PLAYWRIGHT_DATABASE_URL: ${{ secrets.PLAYWRIGHT_DATABASE_URL }}
+      PLAYWRIGHT_DATABASE_SSL_REJECT_UNAUTHORIZED: ${{ vars.PLAYWRIGHT_DATABASE_SSL_REJECT_UNAUTHORIZED || 'true' }}
+      SUPABASE_PREVIEW_PROJECT_REF: ${{ vars.SUPABASE_PREVIEW_PROJECT_REF }}
+      SUPABASE_PRODUCTION_PROJECT_REF: ${{ vars.SUPABASE_PRODUCTION_PROJECT_REF }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+
+      - name: Enable Corepack / Yarn
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Verify E2E database URL targets Preview only
+        run: node scripts/assert-supabase-target.mjs database-preview
+
+      - name: Install Playwright Chromium
+        run: yarn playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite against Preview
+        run: yarn playwright test
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Playwright test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
+
+  production:
+    name: Rebuild & Deploy Production
+    runs-on: ubuntu-latest
+    needs: [unit-tests, preview, e2e]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_production == true)
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
+      SUPABASE_PREVIEW_PROJECT_REF: ${{ vars.SUPABASE_PREVIEW_PROJECT_REF }}
+      SUPABASE_PRODUCTION_PROJECT_REF: ${{ vars.SUPABASE_PRODUCTION_PROJECT_REF }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+
+      - name: Enable Corepack / Yarn
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Validate required Vercel configuration
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "ERROR: VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID secrets are required."
+            exit 1
+          fi
+
+      # IMPORTANT: Never run `vercel promote` on the Preview artifact.
+      # Vite embeds VITE_SUPABASE_* literals into the JS bundle at build time,
+      # so Production MUST pull production env vars and generate a brand-new build.
+      - name: Pull Vercel Production environment
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            npx --yes "$VERCEL_CLI_VERSION" pull --yes --environment=production --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+          else
+            npx --yes "$VERCEL_CLI_VERSION" pull --yes --environment=production --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Verify Production targets Production Supabase
+        run: node scripts/assert-supabase-target.mjs production
+
+      - name: Build Production artifact (fresh build with Production env)
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            npx --yes "$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+          else
+            npx --yes "$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Verify Production bundle embeds only Production Supabase
+        run: node scripts/assert-supabase-target.mjs bundle-production
+
+      - name: Deploy fresh Production artifact
+        id: deploy_prod
+        run: |
+          if [ -n "$VERCEL_SCOPE" ]; then
+            RAW_OUTPUT="$(npx --yes "$VERCEL_CLI_VERSION" deploy --prebuilt --prod --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE")"
+          else
+            RAW_OUTPUT="$(npx --yes "$VERCEL_CLI_VERSION" deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          fi
+          PROD_URL="$(printf '%s\n' "$RAW_OUTPUT" | tail -n 1 | tr -d '[:space:]')"
+          if [[ ! "$PROD_URL" =~ ^https:// ]]; then
+            echo "ERROR: Unexpected Vercel production deployment URL output."
+            exit 1
+          fi
+          echo "Production deployed at: $PROD_URL"
